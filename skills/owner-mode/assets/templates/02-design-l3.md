@@ -6,7 +6,7 @@
 - Non-goals: {{NON_GOALS}}
 - Constraints: {{CONSTRAINTS}}
 
-## Alternatives and tradeoffs
+## Alternatives and tradeoffs (when applicable)
 
 | Option | Benefits | Costs | Risks | Decision |
 | --- | --- | --- | --- | --- |
@@ -32,11 +32,11 @@
 | {{SCENARIO_1}} | {{ENTRY_POINT_1}} | {{EXPECTED_1}} | {{EVIDENCE_1}} |
 | {{SCENARIO_2}} | {{ENTRY_POINT_2}} | {{EXPECTED_2}} | {{EVIDENCE_2}} |
 
-## Acceptance and metrics
+## Acceptance and metrics (metrics optional when not applicable)
 
 - Acceptance: {{ACCEPTANCE}}
-- Metrics: {{METRICS}}
-- Threshold and noise floor: {{THRESHOLD_AND_NOISE_FLOOR}}
+- Metrics (optional): {{METRICS}}
+- Threshold and noise floor (optional): {{THRESHOLD_AND_NOISE_FLOOR}}
 
 ## Approval gates
 

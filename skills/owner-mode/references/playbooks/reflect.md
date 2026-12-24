@@ -17,5 +17,6 @@ Use when agent-facing text grows, memory drifts, or the same error repeats.
 - Route lasting lessons to existing skills or workspace config; request approval before editing shared agent config and never edit plugin cache directly.
 - When automating repeated habits, inspect only the current workspace transcripts and confirm patterns across multiple slices before encoding them into a skill or script.
 - Periodically review and prune `MEMORY.md` so stale facts are removed and surviving rules stay crisp.
+- Every two weeks, run a harness-agnostic cadence review over internal `[METRIC]` records, repeated friction, and stale memory entries to turn recurring issues into structural checks.
 
 Exit when the lesson has a durable home and the next task can reuse it.

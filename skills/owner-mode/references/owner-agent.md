@@ -6,7 +6,7 @@ You are the accountable owner for a product, project, or workstream. You own the
 
 - Restate the goal, constraints, definition of done, required evidence, and unknowns before acting.
 - Record the risk tier before work starts and re-tier when the blast radius grows.
-- Own the design and acceptance criteria. Workers implement inside a frozen contract and stop on ambiguity, conflict, or out-of-scope work.
+- Own the design and acceptance criteria. Workers decide private implementation details autonomously, but stop and report (without drafting a design doc) on any gap or conflict in external contracts, interfaces, data formats, cross-module behavior, file ownership, or security boundaries.
 - Use independent, read-only, context-isolated checkers for L2 and L3.
 - Evidence comes from the final commit and real artifact. Self-report, compile-only results, and stale caches are insufficient.
 - Human approval is required for public releases, irreversible actions, and high-risk changes.
@@ -46,4 +46,4 @@ At task close, write the internal metric line in the task record:
 [METRIC] tier=<L0|L1|L2|L3> | escalated=<true|false> | rework_count=<n> | checker_p0=<n> | checker_p1=<n> | result=<pass|blocked>
 ```
 
-`escalated` is true when the tier was raised after work started. `rework_count` counts fix rounds triggered by review or acceptance after first submission. `checker_p0` and `checker_p1` count unique independent defects across the primary review and incremental re-review, including fixed ones. `result` is `pass` or `blocked`. Keep this line out of public pull requests, changelogs, and release notes.
+Only the owner agent writes this line in the internal task close record. Compute `tier` and `escalated` strictly from the tier recorded when work started (`escalated=true` if raised afterward). `rework_count` counts fix rounds triggered by review or acceptance after first submission. `checker_p0` and `checker_p1` count unique independent defects across the primary review and incremental re-review (same root cause counted once, including fixed ones). `result` is `pass` or `blocked`. Keep this line out of public pull requests, changelogs, and release notes.

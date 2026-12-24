@@ -5,8 +5,10 @@ Use when the design is frozen.
 - Default to one worker end to end. Parallelize only when owned paths are disjoint, shared contracts are frozen, and the benefit is clear.
 - Use [03-worker-brief.md](../../assets/templates/03-worker-brief.md) for every delegated slice. Fill the machine-readable scope block between `<!-- scope:start -->` and `<!-- scope:end -->` with repo-relative paths or globs.
 - Include task, context, owned paths, non-goals, frozen contract, definition of done, required evidence, stop conditions, and report format.
-- A worker stops and reports when the contract is ambiguous, conflicts with the codebase, requires a change outside file ownership, or needs a product decision.
+- Workers decide private implementation details autonomously and follow the stop conditions in [03-worker-brief.md](../../assets/templates/03-worker-brief.md) without drafting design docs.
 - Before accepting the result, run `node skills/owner-mode/scripts/check-worker-scope.mjs --repo <repo> --brief <brief> --base <ref> [--head <ref>]` to compare the brief with `git diff`. Missing evidence is not a pass.
+
+Use a **triage brief** when root cause or blast radius is unclear: the worker reports only observable facts (logs, reproduction path, affected surface) with no solution proposal or final root-cause verdict. Once the owner confirms the facts and sets the tier, the same worker may continue into implementation.
 
 Use **arena** when several approaches need comparison. Give each candidate the same task, constraints, and rubric. Select one base, merge strengths by hand, and record the commit and selection reason.
 

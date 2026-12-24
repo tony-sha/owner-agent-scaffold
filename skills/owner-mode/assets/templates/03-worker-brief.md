@@ -41,7 +41,7 @@ Do not modify: {{UNOWNED_FILES}}
 
 ## Stop conditions
 
-Stop and report when the contract is ambiguous, conflicts with the codebase, requires a change outside file ownership, or needs a product decision.
+You may decide private implementation details autonomously. Stop and report (do not draft a design doc) when you hit any gap or conflict in external contracts, interfaces, data formats, cross-module behavior, security boundaries, file ownership, or product decisions.
 
 ## Report format
 

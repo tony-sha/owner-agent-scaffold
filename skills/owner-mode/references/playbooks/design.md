@@ -19,8 +19,8 @@ Exit when a worker can implement without making a product or contract decision.
 
 ## L3
 
-Use [02-design-l3.md](../../assets/templates/02-design-l3.md). Add alternatives and tradeoffs, architecture and data contracts, security and privacy analysis, untrusted-input boundaries, rollback plan, E2E matrix, metrics, and human approval gates.
+Use [02-design-l3.md](../../assets/templates/02-design-l3.md). Keep rollback plan, E2E matrix, and human approval gates mandatory; include alternatives and metrics only when applicable.
 
-Use a read-only design review before implementation when the problem has multiple valid solutions, a migration, an irreversible step, a security or protocol boundary, or verification is hard.
+Use a read-only design review before implementation when the problem has multiple valid solutions, a migration, an irreversible step, a security or protocol boundary, or verification is hard (it does not count against post-implementation review budget).
 
 Exit when rollback, E2E coverage, acceptance criteria, and approval gates are explicit.
