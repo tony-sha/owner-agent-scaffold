@@ -41,10 +41,11 @@ The chosen framing treats the scaffold as an operating system. It borrows terms 
 Scope: `skills/owner-mode/SKILL.md`, `skills/owner-mode/references/**`, `skills/owner-mode/assets/templates/**`, `adapters/generic/AGENTS.snippet.md`, `adapters/generic/OWNER_AGENT.template.md`, and `adapters/orca/SOUL.template.md`.
 
 - Before the second-pass restructure: 36,167 bytes across 18 agent-facing files.
-- After the restructure: 22,974 bytes across 21 agent-facing files, a reduction of 13,193 bytes (36.5%).
+- After the restructure and follow-up runtime/routing pass: 23,354 bytes across 21 agent-facing files, a net reduction of 12,813 bytes (35.4%).
+- Always-loaded startup context tax on an initialized workspace (`AGENTS.md` + installed skill frontmatter), measured with `riglint v0.2.1 --project-only --plan`, dropped from 321 tok (`P=194`, `S=127`, 1 `RL-SKL-03` finding) to 234 tok (`P=105`, `S=129`, 0 findings), while `SKILL.md` gained explicit playbook/script links and `owner-agent.md` dropped the duplicated router table.
 - The monolithic `playbooks.md` was replaced by seven small playbooks under `references/playbooks/`, so an agent loads only the current step.
 - `checklists.md` was removed because its checks repeated the playbook exit criteria.
-- `owner-agent.md` was reduced to red lines, the risk-tier table, the mode router, and reporting rules.
+- `owner-agent.md` was reduced to red lines, the risk-tier table, a pointer to `SKILL.md`, and reporting rules.
 - The 11 form-heavy templates became 9 templates used only when the work produces that artifact. The intake brief and L1 design brief were removed.
 - L0 and L1 now keep the contract in the task record. For L1, the failing test, git diff, and real command output are the contract.
 - Adapter templates and snippets were reduced to personalized context plus a pointer to the skill.
@@ -96,8 +97,8 @@ Created `skills/verify-owner-agent-scaffold/` with Launch, Doctor, Drive, Eviden
 
 Runtime checks added under `skills/owner-mode/scripts/`:
 
-- `check-worker-scope.mjs` compares the worker brief scope block with `git diff --name-only`, including untracked files or a commit range.
-- `check-evidence.mjs` resolves the reported commit SHA against `HEAD` or `--head`, requires a completed command row, and rejects unresolved placeholders.
+- `check-worker-scope.mjs` compares the worker brief scope block with `git diff --name-only`, including untracked files or a commit range, and rejects trailing-slash directories (such as `src/`) with a `src/**` repair hint.
+- `check-evidence.mjs` resolves the reported commit SHA against `HEAD` or `--head`, requires a clean working tree (ignoring the report file itself, unless `--allow-dirty`), requires at least one completed command row with exit code `0` (unless `--allow-nonzero-exit`), and rejects unresolved placeholders.
 
 ## Corrective changes
 
@@ -115,9 +116,9 @@ Runtime checks added under `skills/owner-mode/scripts/`:
 
 Recorded after the final local run:
 
-- `npm test`: 2 files, 29 tests passed.
+- `npm test`: 2 files, 32 tests passed.
 - `npm run validate`: 46 files checked, 0 errors.
-- `npm run verify`: 29 tests, scaffold validation, generic init (22 target files), Orca isolation (22 scaffold-owned target files plus 3 untouched sentinels), dry-run, and target validation passed on Node 20.19.6 and Node 22.22.0.
+- `npm run verify`: 32 tests, scaffold validation, generic init (22 target files), Orca isolation (22 scaffold-owned target files plus 3 untouched sentinels), dry-run, and target validation passed on Node 22.22.0.
 
 ## Reflection
 

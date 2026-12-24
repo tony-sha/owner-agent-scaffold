@@ -3,10 +3,7 @@
 Use when a new request arrives or scope changes. Stay read-only until the brief is clear.
 
 1. Restate the goal, constraints and non-goals, definition of done, required evidence, and unknowns or reversible assumptions in the task record.
-2. Reframe only when the request is vague or maps to multiple problems:
-   - List 2-3 candidate problems and the signals that distinguish them.
-   - Provide 8-12 domain terms ranked by impact, each grounded in a real project or paper.
-   - Borrow terms from 2-3 neighboring fields, state where each analogy breaks, and rewrite the request with the sharper terms.
+2. Reframe only when the request is vague or maps to multiple problems: list 2-3 candidate problems with distinguishing signals, name 3-5 sharper domain terms (expand to 8-12 grounded in real projects or papers for L3 or deep research), borrow 1-2 neighboring analogies with where they break, and rewrite the request.
 3. Sharpen before design, research, or performance work (skip for trivial L0/L1):
    - What would a top domain expert do beyond the obvious?
    - What is the most primary source material?

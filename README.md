@@ -97,7 +97,7 @@ node skills/owner-mode/scripts/check-evidence.mjs \
   --repo /path/to/project --report evidence-report.md
 ```
 
-`check-worker-scope.mjs` reads the `<!-- scope:start -->` block in a worker brief and compares its repo-relative paths or globs with `git diff --name-only`. `check-evidence.mjs` resolves the report's commit SHA against `HEAD` (or `--head`) and requires at least one completed command row. Pass `--head <ref>` to the scope check to compare two commits. Both scripts exit non-zero with a concrete reason.
+`check-worker-scope.mjs` reads the `<!-- scope:start -->` block in a worker brief and compares its repo-relative paths or globs with `git diff --name-only` (rejecting trailing-slash directories like `src/` with a `src/**` repair hint; pass `--head <ref>` to compare two commits). `check-evidence.mjs` resolves the report's commit SHA against `HEAD` (or `--head`), requires a clean working tree (ignoring the report file itself, unless `--allow-dirty`), and requires at least one completed command row with exit code `0` (unless `--allow-nonzero-exit`). Both scripts exit non-zero with a concrete reason.
 
 ## Repository layout
 

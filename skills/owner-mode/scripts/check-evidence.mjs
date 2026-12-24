@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, realpathSync } from 'node:fs';
+import { relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 function usage() {
@@ -8,9 +8,9 @@ function usage() {
   node check-evidence.mjs --report <file> [--repo <path>] [--head <ref>] [--allow-dirty] [--allow-nonzero-exit]
 
 Checks that the evidence report has no unresolved placeholders, names a commit
-that resolves to HEAD (or --head), verifies a clean working tree (unless
---allow-dirty), and records at least one passing command row (unless
---allow-nonzero-exit).`;
+that resolves to HEAD (or --head), verifies a clean working tree (ignoring the
+report file itself, unless --allow-dirty), and records at least one passing
+command row (unless --allow-nonzero-exit).`;
 }
 
 function parseArgs(argv) {
@@ -37,7 +37,7 @@ function parseArgs(argv) {
   return args;
 }
 
-function runGit(cwd, args) {
+function runGit(cwd, args, { trim = true } = {}) {
   const result = spawnSync('git', args, {
     cwd,
     encoding: 'utf8',
@@ -50,7 +50,44 @@ function runGit(cwd, args) {
     const detail = (result.stderr || result.stdout || '').trim();
     throw new Error(`git ${args.join(' ')} failed${detail ? `: ${detail}` : ''}`);
   }
-  return result.stdout.trim();
+  return trim ? result.stdout.trim() : result.stdout;
+}
+
+function dirtyEntriesExcludingReport(repoRoot, reportPath) {
+  const raw = runGit(repoRoot, ['status', '--porcelain', '-z'], { trim: false });
+  if (!raw) {
+    return [];
+  }
+  const realRoot = realpathSync(repoRoot);
+  const realReport = realpathSync(reportPath);
+  const rel = relative(realRoot, realReport);
+  const reportGitPath = !rel.startsWith('..') && rel !== ''
+    ? rel.split(sep).join('/')
+    : null;
+
+  const tokens = raw.split('\0');
+  const dirty = [];
+  for (let index = 0; index < tokens.length; index += 1) {
+    const entry = tokens[index];
+    if (!entry) {
+      continue;
+    }
+    const status = entry.slice(0, 2);
+    const path = entry.slice(3);
+    let paths = [path];
+    if (status.includes('R') || status.includes('C')) {
+      const origPath = tokens[index + 1];
+      index += 1;
+      if (origPath) {
+        paths = [origPath, path];
+      }
+    }
+    if (reportGitPath && paths.every((item) => item === reportGitPath)) {
+      continue;
+    }
+    dirty.push(`${status.trim() || status} ${path}`);
+  }
+  return dirty;
 }
 
 function commandRows(text) {
@@ -122,9 +159,9 @@ function main() {
   }
 
   if (!args.allowDirty) {
-    const dirty = runGit(repoRoot, ['status', '--porcelain']);
-    if (dirty) {
-      throw new Error('Working tree has uncommitted changes. Commit or clean before certifying evidence, or pass --allow-dirty.');
+    const dirty = dirtyEntriesExcludingReport(repoRoot, reportPath);
+    if (dirty.length > 0) {
+      throw new Error(`Working tree has uncommitted changes (${dirty.join(', ')}). Commit or clean before certifying evidence, or pass --allow-dirty.`);
     }
   }
 

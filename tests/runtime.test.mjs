@@ -283,3 +283,35 @@ test('evidence check rejects non-zero exit codes and dirty working trees by defa
     assert.equal(allowedDirty.status, 0, allowedDirty.stderr);
   });
 });
+
+test('evidence check ignores an untracked report file inside the repository while catching other dirty files', () => {
+  withTempRepo(({ repo }) => {
+    writeFileSync(join(repo, 'README.md'), 'base\n', 'utf8');
+    const head = commitAll(repo, 'base');
+    const inRepoReport = join(repo, 'evidence-report.md');
+    writeFileSync(
+      inRepoReport,
+      [
+        '# Evidence Report',
+        '',
+        `- Commit SHA: ${head}`,
+        '',
+        '## Commands and outputs',
+        '',
+        '| Command | Exit code | Observed output |',
+        '| --- | --- | --- |',
+        '| `npm test` | 0 | ok |',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+
+    const selfOnly = runNode([EVIDENCE_CHECK, '--repo', repo, '--report', inRepoReport]);
+    assert.equal(selfOnly.status, 0, selfOnly.stderr);
+
+    writeFileSync(join(repo, 'README.md'), 'modified\n', 'utf8');
+    const otherDirty = runNode([EVIDENCE_CHECK, '--repo', repo, '--report', inRepoReport]);
+    assert.equal(otherDirty.status, 1);
+    assert.match(otherDirty.stderr, /README\.md/);
+  });
+});

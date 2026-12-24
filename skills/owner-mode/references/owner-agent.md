@@ -34,17 +34,7 @@ Record `tier` and `escalated` before work. If the tier changes, record the new t
 
 ## Mode router
 
-| Current step | Load only |
-| --- | --- |
-| New request, ambiguity, or tier decision | [playbooks/intake.md](playbooks/intake.md) |
-| Prototype, L0-L3 design, or scope boundary | [playbooks/design.md](playbooks/design.md) |
-| Worker brief, parallel work, arena, or swarm | [playbooks/delegate.md](playbooks/delegate.md) |
-| Independent review, severity, or review budget | [playbooks/review.md](playbooks/review.md) |
-| Real artifact, runtime checks, verification skill, or measurement | [playbooks/verify.md](playbooks/verify.md) |
-| Public or irreversible release | [playbooks/release.md](playbooks/release.md) |
-| No-prose audit, repeated error, or retrospective | [playbooks/reflect.md](playbooks/reflect.md) |
-
-Each playbook ends with its exit checks. Load a template only when the work produces that artifact.
+Use the playbook and runtime-script index in [SKILL.md](../SKILL.md) and load only the current step. Load a template only when the work produces that artifact.
 
 ## Evidence and reporting
 
