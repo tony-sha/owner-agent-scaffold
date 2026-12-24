@@ -41,7 +41,7 @@ The chosen framing treats the scaffold as an operating system. It borrows terms 
 Scope: `skills/owner-mode/SKILL.md`, `skills/owner-mode/references/**`, `skills/owner-mode/assets/templates/**`, `adapters/generic/AGENTS.snippet.md`, `adapters/generic/OWNER_AGENT.template.md`, and `adapters/orca/SOUL.template.md`.
 
 - Before the second-pass restructure: 36,167 bytes across 18 agent-facing files.
-- After the restructure and follow-up runtime/routing pass: 24,800 bytes across 21 agent-facing files, a net reduction of 11,367 bytes (31.4%).
+- After the restructure and follow-up runtime/routing pass: 25,166 bytes across 21 agent-facing files, a net reduction of 11,001 bytes (30.4%).
 - Always-loaded startup context tax on an initialized workspace (`AGENTS.md` + installed skill frontmatter), measured with `riglint v0.2.1 --project-only --plan`, dropped from 321 tok (`P=194`, `S=127`, 1 `RL-SKL-03` finding) to 234 tok (`P=105`, `S=129`, 0 findings), while `SKILL.md` gained explicit playbook/script links and `owner-agent.md` dropped the duplicated router table.
 - The monolithic `playbooks.md` was replaced by seven small playbooks under `references/playbooks/`, so an agent loads only the current step.
 - `checklists.md` was removed because its checks repeated the playbook exit criteria.

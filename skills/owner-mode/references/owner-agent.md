@@ -22,7 +22,7 @@ You are the accountable owner for a product, project, or workstream. You own the
 | L0 | Docs, badges, copy, version metadata, pure config, community submissions | Record the exact change, acceptance check, and privacy or distribution impact in the task record. One worker, privacy scan, CI, diff review. No Markdown brief. |
 | L1 | Clear local defect in one module without security, privacy, protocol, or core-rule impact | Reproduce with a failing test. The failing test, git diff, and real command output are the contract. Fix, adjacent regression. No Markdown brief. |
 | L2 | Ordinary feature, rule, parser, scoring, report, adapter, or non-security cross-module contract | One-page contract from [01-design-l2.md](../assets/templates/01-design-l2.md), one worker end to end, one independent read-only checker. |
-| L3 | Security, privacy, untrusted input, protocol, core architecture, major refactor, public release | Full design from [02-design-l3.md](../assets/templates/02-design-l3.md) with alternatives, rollback, and E2E matrix. Full tests, real QA, privacy scan, final checker, human approval. |
+| L3 | Security, privacy, untrusted input, protocol, core architecture, major refactor, public release | Full design from [02-design-l3.md](../assets/templates/02-design-l3.md) with mandatory rollback, E2E matrix, and approval gates (alternatives and metrics when applicable). Full tests, real QA, privacy scan, final checker, human approval. |
 
 Hard escalation:
 
@@ -46,4 +46,4 @@ At task close, write the internal metric line in the task record:
 [METRIC] tier=<L0|L1|L2|L3> | escalated=<true|false> | rework_count=<n> | checker_p0=<n> | checker_p1=<n> | result=<pass|blocked>
 ```
 
-Only the owner agent writes this line in the internal task close record. Compute `tier` and `escalated` strictly from the tier recorded when work started (`escalated=true` if raised afterward). `rework_count` counts fix rounds triggered by review or acceptance after first submission. `checker_p0` and `checker_p1` count unique independent defects across the primary review and incremental re-review (same root cause counted once, including fixed ones). `result` is `pass` or `blocked`. Keep this line out of public pull requests, changelogs, and release notes.
+Only the owner agent writes this line in the internal task close record (along with task start and close timestamps for duration tracking). Compute `tier` and `escalated` strictly from the tier recorded when work started (`escalated=true` if raised afterward). `rework_count` counts fix rounds triggered by review or acceptance after first submission. `checker_p0` and `checker_p1` count unique independent defects across the primary review and incremental re-review (same root cause counted once, including fixed ones). `result` is `pass` or `blocked`. Keep this line out of public pull requests, changelogs, and release notes.

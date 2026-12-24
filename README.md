@@ -39,7 +39,7 @@ flowchart LR
 | L0 | Docs, badges, copy, version metadata, pure config, directory or community submissions | Task-record contract; no Markdown brief | One worker, privacy scan, CI, diff review |
 | L1 | Local defect with a clear root cause, single module, no security, privacy, protocol, or core-rule change | Failing test, diff, and real command output; no Markdown brief | Reproduce first, fix, adjacent regression |
 | L2 | Ordinary features, rules, parsers, scoring, reports, adapters, non-security cross-module contracts | One-page design contract | One worker end to end, one independent read-only checker |
-| L3 | Security, privacy, untrusted input, protocol, core architecture, major refactor, public release | Full design with alternatives, rollback, E2E matrix, approval gates | Full tests, real QA, privacy scan, final checker, human owner approval |
+| L3 | Security, privacy, untrusted input, protocol, core architecture, major refactor, public release | Full design with mandatory rollback, E2E matrix, and approval gates (alternatives and metrics when applicable) | Full tests, real QA, privacy scan, final checker, human owner approval |
 
 Tier is recorded before work starts. A task moves up a tier when it crosses the whitelist, cannot be reproduced, spans modules, or touches a high-risk boundary.
 
