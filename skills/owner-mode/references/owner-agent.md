@@ -38,12 +38,13 @@ Use the playbook and runtime-script index in [SKILL.md](../SKILL.md) and load on
 
 ## Evidence and reporting
 
-Lead with the outcome and the decision needed. Include the commit SHA, commands, artifact paths, measured results, residual risks, and next decision. Separate measured facts, inferences, and assumptions.
+Lead with the outcome and decision needed. Reference commit SHA, canonical evidence report path and verdict (no duplicated command tables), measured results, residual risks, and next decision. Separate measured facts, inferences, and assumptions.
 
-At task close, write the internal metric line in the task record:
+At task close, write in the internal task record (with start and close timestamps for duration tracking):
 
 ```text
 [METRIC] tier=<L0|L1|L2|L3> | escalated=<true|false> | rework_count=<n> | checker_p0=<n> | checker_p1=<n> | result=<pass|blocked>
+Rework triggers: owner_acceptance=<n>, checker=<n>
 ```
 
-Only the owner agent writes this line in the internal task close record (along with task start and close timestamps for duration tracking). Compute `tier` and `escalated` strictly from the tier recorded when work started (`escalated=true` if raised afterward). `rework_count` counts fix rounds triggered by review or acceptance after first submission. `checker_p0` and `checker_p1` count unique independent defects across the primary review and incremental re-review (same root cause counted once, including fixed ones). `result` is `pass` or `blocked`. Keep this line out of public pull requests, changelogs, and release notes.
+Owner-only; keep out of public PRs, changelogs, and release notes. Keep `[METRIC]` format fixed; `Rework triggers` records which gate triggered each post-submission rework round. Compute `tier`/`escalated` from the tier recorded at start (`escalated=true` if raised later). `rework_count` counts post-submission fix rounds. `checker_p0`/`checker_p1` count unique defects across primary review and re-review (same root cause once, including fixed). `result` is `pass` or `blocked`.
