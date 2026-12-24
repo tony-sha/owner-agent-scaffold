@@ -5,7 +5,7 @@ Use before acceptance or release.
 1. Identify the final commit and artifact.
 2. Run the real entry point and user path. Compile-only results, self-report, and stale caches are insufficient.
 3. Save commands, exit codes, outputs, screenshots, logs, and artifacts. Use [05-evidence-report.md](../../assets/templates/05-evidence-report.md) when a durable record is needed.
-4. Run `node skills/owner-mode/scripts/check-evidence.mjs --repo <repo> --report <report>` to confirm the reported commit matches `HEAD` and the report contains real command rows.
+4. Run `node skills/owner-mode/scripts/check-evidence.mjs --repo <repo> --report <report>` to confirm the reported commit matches `HEAD`, the working tree is clean (or `--allow-dirty`), and recorded commands exited 0 (or `--allow-nonzero-exit`).
 5. Clean up side effects after saving evidence and confirm the evidence came from the final version.
 
 Use **blast-radius** for high-risk changes. Name one or two facts the change's safety depends on, prove them with real code, and state the evidence strength.

@@ -5,18 +5,24 @@ import { spawnSync } from 'node:child_process';
 
 function usage() {
   return `Usage:
-  node check-evidence.mjs --report <file> [--repo <path>] [--head <ref>]
+  node check-evidence.mjs --report <file> [--repo <path>] [--head <ref>] [--allow-dirty] [--allow-nonzero-exit]
 
 Checks that the evidence report has no unresolved placeholders, names a commit
-that resolves to HEAD (or --head), and records at least one command row.`;
+that resolves to HEAD (or --head), verifies a clean working tree (unless
+--allow-dirty), and records at least one passing command row (unless
+--allow-nonzero-exit).`;
 }
 
 function parseArgs(argv) {
-  const args = { help: false };
+  const args = { help: false, allowDirty: false, allowNonzeroExit: false };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--help' || arg === '-h') {
       args.help = true;
+    } else if (arg === '--allow-dirty') {
+      args.allowDirty = true;
+    } else if (arg === '--allow-nonzero-exit') {
+      args.allowNonzeroExit = true;
     } else if (arg === '--report' || arg === '--repo' || arg === '--head') {
       const value = argv[index + 1];
       if (!value || value.startsWith('--')) {
@@ -98,6 +104,14 @@ function main() {
     throw new Error('Evidence report needs at least one completed row in "## Commands and outputs" with command, exit code, and observed output.');
   }
 
+  if (!args.allowNonzeroExit) {
+    const failed = rows.filter((row) => row.exitCode !== 0);
+    if (failed.length > 0) {
+      const summary = failed.map((row) => `\`${row.command}\` (exit ${row.exitCode})`).join(', ');
+      throw new Error(`Evidence report records non-zero exit code(s): ${summary}. Fix and re-run, or pass --allow-nonzero-exit when documenting an expected failure.`);
+    }
+  }
+
   const repo = resolve(args.repo || process.cwd());
   const repoRoot = runGit(repo, ['rev-parse', '--show-toplevel']);
   const headRef = args.head || 'HEAD';
@@ -105,6 +119,13 @@ function main() {
   const reported = runGit(repoRoot, ['rev-parse', '--verify', `${reportedSha}^{commit}`]);
   if (reported !== expected) {
     throw new Error(`Evidence commit ${reportedSha} resolves to ${reported}, but ${headRef} is ${expected}.`);
+  }
+
+  if (!args.allowDirty) {
+    const dirty = runGit(repoRoot, ['status', '--porcelain']);
+    if (dirty) {
+      throw new Error('Working tree has uncommitted changes. Commit or clean before certifying evidence, or pass --allow-dirty.');
+    }
   }
 
   console.log(`Evidence check passed: commit ${reported} matches ${headRef}; ${rows.length} command row(s) recorded.`);

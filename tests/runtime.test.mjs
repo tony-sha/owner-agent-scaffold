@@ -215,3 +215,71 @@ test('evidence check rejects a stale commit, missing command row, and unresolved
     assert.match(placeholder.stderr, /placeholder/);
   });
 });
+
+test('worker scope check rejects trailing-slash directory patterns with a repair hint', () => {
+  withTempRepo(({ dir, repo }) => {
+    writeFileSync(join(repo, 'README.md'), 'base\n', 'utf8');
+    const base = commitAll(repo, 'base');
+    const brief = join(dir, 'worker-brief.md');
+    writeBrief(brief, ['src/']);
+
+    const result = runNode([SCOPE_CHECK, '--repo', repo, '--brief', brief, '--base', base]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /src\/\*\*/);
+  });
+});
+
+test('evidence check rejects non-zero exit codes and dirty working trees by default', () => {
+  withTempRepo(({ dir, repo }) => {
+    writeFileSync(join(repo, 'README.md'), 'base\n', 'utf8');
+    const head = commitAll(repo, 'base');
+    const report = join(dir, 'evidence.md');
+
+    writeFileSync(
+      report,
+      [
+        '# Evidence Report',
+        '',
+        `- Commit SHA: ${head}`,
+        '',
+        '## Commands and outputs',
+        '',
+        '| Command | Exit code | Observed output |',
+        '| --- | --- | --- |',
+        '| `npm test` | 1 | failed |',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+    const nonzero = runNode([EVIDENCE_CHECK, '--repo', repo, '--report', report]);
+    assert.equal(nonzero.status, 1);
+    assert.match(nonzero.stderr, /non-zero exit code/);
+
+    const allowedNonzero = runNode([EVIDENCE_CHECK, '--repo', repo, '--report', report, '--allow-nonzero-exit']);
+    assert.equal(allowedNonzero.status, 0, allowedNonzero.stderr);
+
+    writeFileSync(
+      report,
+      [
+        '# Evidence Report',
+        '',
+        `- Commit SHA: ${head}`,
+        '',
+        '## Commands and outputs',
+        '',
+        '| Command | Exit code | Observed output |',
+        '| --- | --- | --- |',
+        '| `npm test` | 0 | ok |',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+    writeFileSync(join(repo, 'README.md'), 'dirty\n', 'utf8');
+    const dirty = runNode([EVIDENCE_CHECK, '--repo', repo, '--report', report]);
+    assert.equal(dirty.status, 1);
+    assert.match(dirty.stderr, /uncommitted changes/);
+
+    const allowedDirty = runNode([EVIDENCE_CHECK, '--repo', repo, '--report', report, '--allow-dirty']);
+    assert.equal(allowedDirty.status, 0, allowedDirty.stderr);
+  });
+});

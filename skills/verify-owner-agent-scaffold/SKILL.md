@@ -1,6 +1,6 @@
 ---
 name: verify-owner-agent-scaffold
-description: Verify the owner-agent-scaffold repository after changes. Use when editing templates, scripts, adapters, or CI, or before publishing a change.
+description: Verify the owner-agent-scaffold repository after editing templates, scripts, adapters, or CI. Do not use for general product owner workflows.
 metadata:
   short-description: End-to-end verification for the scaffold repository
 ---

@@ -1,6 +1,6 @@
 # Reflect and Encode
 
-Use when agent-facing text grows or the same error repeats.
+Use when agent-facing text grows, memory drifts, or the same error repeats.
 
 ## No-prose audit
 
@@ -11,10 +11,11 @@ Use when agent-facing text grows or the same error repeats.
 5. For judgment-heavy guidance, run blinded A/B/C groups with three independent repeats and remove text that shows no value. If the ablation cannot run, record it as a gap.
 6. Update [06-rule-enforcement-map.md](../../assets/templates/06-rule-enforcement-map.md). Exceptions need a reason, expiry date, and human approval.
 
-## Retrospective
+## Retrospective and memory hygiene
 
-Record the outcome and evidence, the repeated pattern, the root cause, the smallest preventive mechanism, and the durable update. Use [07-retrospective.md](../../assets/templates/07-retrospective.md) when the lesson should persist.
-
-Turn a repeated procedure into a script, check, or project-local skill. Request approval before editing shared agent configuration.
+- Record the outcome and evidence, the repeated pattern, the root cause, the smallest preventive mechanism, and the durable update. Use [07-retrospective.md](../../assets/templates/07-retrospective.md) when the lesson should persist.
+- Route lasting lessons to existing skills or workspace config; request approval before editing shared agent config and never edit plugin cache directly.
+- When automating repeated habits, inspect only the current workspace transcripts and confirm patterns across multiple slices before encoding them into a skill or script.
+- Periodically review and prune `MEMORY.md` so stale facts are removed and surviving rules stay crisp.
 
 Exit when the lesson has a durable home and the next task can reuse it.

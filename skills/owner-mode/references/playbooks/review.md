@@ -5,7 +5,7 @@ Use after implementation and before acceptance.
 - The checker is independent, read-only, and context-isolated. It reports findings and does not edit code or design.
 - Use [04-checker-brief.md](../../assets/templates/04-checker-brief.md). Give the checker the base commit, head commit, design contract, diff, worker evidence, and high-risk boundaries.
 - The checker verifies that commit, artifact, and evidence share one version, the implementation matches the contract and acceptance criteria, high-risk failure paths are covered, and claimed commands are reproducible.
-- Every finding includes severity, location, violated contract or acceptance item, reproduction command and output, expected behavior, actual behavior, and why it blocks.
+- Every finding includes severity, location, violated contract or acceptance item, reproduction command and output, expected behavior, actual behavior, and why it blocks. Keep a finding only after independently re-running its reproduction.
 
 Severity:
 

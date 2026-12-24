@@ -75,6 +75,9 @@ function parseScope(text) {
     if (value.startsWith('/') || /^[A-Za-z]:/.test(value) || value.split('/').includes('..')) {
       throw new Error(`Scope path must stay repo-relative: ${value}`);
     }
+    if (value.endsWith('/')) {
+      throw new Error(`Scope directory "${value}" must use a glob such as "${value}**" instead of a trailing "/".`);
+    }
     patterns.push(value);
   }
 
