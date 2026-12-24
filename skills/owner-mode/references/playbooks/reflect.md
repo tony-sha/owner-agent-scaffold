@@ -1,0 +1,20 @@
+# Reflect and Encode
+
+Use when agent-facing text grows or the same error repeats.
+
+## No-prose audit
+
+1. Inventory `AGENTS.md`, `CLAUDE.md`, rules, skills, and specs.
+2. Delete prose that repeats code or existing checks. Keep one source of truth.
+3. Prefer architecture, types, lint, CI, and behavior tests. Update documentation last.
+4. Prove each new check fails on a real violation and passes after the fix.
+5. For judgment-heavy guidance, run blinded A/B/C groups with three independent repeats and remove text that shows no value. If the ablation cannot run, record it as a gap.
+6. Update [06-rule-enforcement-map.md](../../assets/templates/06-rule-enforcement-map.md). Exceptions need a reason, expiry date, and human approval.
+
+## Retrospective
+
+Record the outcome and evidence, the repeated pattern, the root cause, the smallest preventive mechanism, and the durable update. Use [07-retrospective.md](../../assets/templates/07-retrospective.md) when the lesson should persist.
+
+Turn a repeated procedure into a script, check, or project-local skill. Request approval before editing shared agent configuration.
+
+Exit when the lesson has a durable home and the next task can reuse it.

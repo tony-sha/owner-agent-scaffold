@@ -1,6 +1,6 @@
 # Adapters
 
-The owner contract, playbooks, checklists, and templates live in `skills/owner-mode/`. They are plain Markdown and work with any agent harness that can read files.
+The owner contract, on-demand playbooks, templates, and runtime checks live in `skills/owner-mode/`. The guidance is plain Markdown and works with any agent harness that can read files.
 
 ## Generic
 
@@ -10,7 +10,7 @@ Use `adapters/generic/AGENTS.snippet.md` when you want to paste the owner contra
 
 ## Skills
 
-Copy `skills/owner-mode/` into the skills directory used by your harness. The skill is self-contained and keeps detailed procedures in `references/` and fill-in templates in `assets/templates/`.
+Copy `skills/owner-mode/` into the skills directory used by your harness. The skill is self-contained: the router is in `SKILL.md` and `references/owner-agent.md`, small playbooks are in `references/playbooks/`, templates are in `assets/templates/`, and runtime checks are in `scripts/`.
 
 ## Orca
 

@@ -1,0 +1,118 @@
+#!/usr/bin/env node
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+function usage() {
+  return `Usage:
+  node check-evidence.mjs --report <file> [--repo <path>] [--head <ref>]
+
+Checks that the evidence report has no unresolved placeholders, names a commit
+that resolves to HEAD (or --head), and records at least one command row.`;
+}
+
+function parseArgs(argv) {
+  const args = { help: false };
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === '--help' || arg === '-h') {
+      args.help = true;
+    } else if (arg === '--report' || arg === '--repo' || arg === '--head') {
+      const value = argv[index + 1];
+      if (!value || value.startsWith('--')) {
+        throw new Error(`Missing value for ${arg}`);
+      }
+      args[arg.slice(2)] = value;
+      index += 1;
+    } else {
+      throw new Error(`Unknown argument: ${arg}`);
+    }
+  }
+  return args;
+}
+
+function runGit(cwd, args) {
+  const result = spawnSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 10 * 1024 * 1024,
+  });
+  if (result.error) {
+    throw new Error(`Could not run git: ${result.error.message}`);
+  }
+  if (result.status !== 0) {
+    const detail = (result.stderr || result.stdout || '').trim();
+    throw new Error(`git ${args.join(' ')} failed${detail ? `: ${detail}` : ''}`);
+  }
+  return result.stdout.trim();
+}
+
+function commandRows(text) {
+  const lines = text.split(/\r?\n/);
+  let inSection = false;
+  const rows = [];
+  for (const line of lines) {
+    if (/^##\s+Commands and outputs\s*$/i.test(line.trim())) {
+      inSection = true;
+      continue;
+    }
+    if (inSection && /^##\s+/.test(line.trim())) {
+      break;
+    }
+    if (!inSection) {
+      continue;
+    }
+    const match = line.match(/^\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|\s*(.*?)\s*\|\s*$/);
+    if (match && match[1].trim() && match[3].trim()) {
+      rows.push({ command: match[1].trim(), exitCode: Number(match[2]), output: match[3].trim() });
+    }
+  }
+  return rows;
+}
+
+function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.help) {
+    console.log(usage());
+    return;
+  }
+  if (!args.report) {
+    throw new Error('Missing required argument --report');
+  }
+
+  const reportPath = resolve(args.report);
+  const report = readFileSync(reportPath, 'utf8');
+  const unresolved = report.match(/\{\{[A-Z0-9_]+\}\}/);
+  if (unresolved) {
+    throw new Error(`Evidence report still contains placeholder ${unresolved[0]}.`);
+  }
+
+  const commitMatch = report.match(/^[-*]\s+Commit SHA:\s*`?([0-9a-fA-F]{7,40})`?\s*$/m);
+  if (!commitMatch) {
+    throw new Error('Evidence report is missing "- Commit SHA: <sha>".');
+  }
+  const reportedSha = commitMatch[1].toLowerCase();
+
+  const rows = commandRows(report);
+  if (rows.length === 0) {
+    throw new Error('Evidence report needs at least one completed row in "## Commands and outputs" with command, exit code, and observed output.');
+  }
+
+  const repo = resolve(args.repo || process.cwd());
+  const repoRoot = runGit(repo, ['rev-parse', '--show-toplevel']);
+  const headRef = args.head || 'HEAD';
+  const expected = runGit(repoRoot, ['rev-parse', '--verify', `${headRef}^{commit}`]);
+  const reported = runGit(repoRoot, ['rev-parse', '--verify', `${reportedSha}^{commit}`]);
+  if (reported !== expected) {
+    throw new Error(`Evidence commit ${reportedSha} resolves to ${reported}, but ${headRef} is ${expected}.`);
+  }
+
+  console.log(`Evidence check passed: commit ${reported} matches ${headRef}; ${rows.length} command row(s) recorded.`);
+}
+
+try {
+  main();
+} catch (error) {
+  console.error(`Error: ${error.message}`);
+  process.exit(1);
+}

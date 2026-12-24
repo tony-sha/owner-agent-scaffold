@@ -1,22 +1,22 @@
 #!/usr/bin/env node
 import {
   copyFileSync,
-  existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
   readdirSync,
-  statSync,
+  realpathSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ADAPTERS, isValidDate, normalizeProfile } from './profile.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGE = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 const SKILL_SOURCE = join(ROOT, 'skills', 'owner-mode');
 const GENERIC_TEMPLATE = join(ROOT, 'adapters', 'generic', 'OWNER_AGENT.template.md');
 const ORCA_TEMPLATE = join(ROOT, 'adapters', 'orca', 'SOUL.template.md');
-const ADAPTERS = new Set(['generic', 'orca']);
 
 function usage() {
   return `Usage:
@@ -55,51 +55,6 @@ function parseArgs(argv) {
     }
   }
   return args;
-}
-
-function normalizeProfile(profile) {
-  const requiredStrings = ['agentName', 'slug', 'mission'];
-  for (const key of requiredStrings) {
-    if (typeof profile[key] !== 'string' || !profile[key].trim()) {
-      throw new Error(`Profile field "${key}" must be a non-empty string.`);
-    }
-  }
-  if (!Array.isArray(profile.products) || profile.products.length === 0) {
-    throw new Error('Profile field "products" must be a non-empty array of strings.');
-  }
-  if (profile.products.some((item) => typeof item !== 'string' || !item.trim())) {
-    throw new Error('Every entry in "products" must be a non-empty string.');
-  }
-
-  const reporting = typeof profile.reporting === 'string' && profile.reporting.trim()
-    ? profile.reporting.trim()
-    : 'Report outcomes, evidence, decisions, and blockers to the human owner. Keep updates short and verifiable.';
-
-  const defaultBoundaries = [
-    "Use the project's clean public identity in all public artifacts.",
-    'Never store secrets, private data, or internal paths in memory or public files.',
-    'Human approval is required for irreversible, public, or high-risk actions.',
-  ];
-  const boundaries = Array.isArray(profile.boundaries) && profile.boundaries.length > 0
-    && profile.boundaries.every((item) => typeof item === 'string' && item.trim())
-    ? profile.boundaries.map((item) => item.trim())
-    : defaultBoundaries;
-
-  const adapter = typeof profile.adapter === 'string' ? profile.adapter : 'generic';
-  if (!ADAPTERS.has(adapter)) {
-    throw new Error('Profile field "adapter" must be "generic" or "orca".');
-  }
-
-  return {
-    ...profile,
-    agentName: profile.agentName.trim(),
-    slug: profile.slug.trim(),
-    mission: profile.mission.trim(),
-    products: profile.products.map((item) => item.trim()),
-    reporting,
-    boundaries,
-    adapter,
-  };
 }
 
 function loadProfile(profilePath) {
@@ -157,6 +112,72 @@ function walkFiles(dir, base = dir) {
   return files;
 }
 
+function pathEntry(path) {
+  try {
+    return lstatSync(path);
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
+      return null;
+    }
+    throw error;
+  }
+}
+
+function resolveTarget(targetArg) {
+  const lexicalTarget = resolve(targetArg);
+  const existingTarget = pathEntry(lexicalTarget);
+  if (existingTarget) {
+    if (existingTarget.isSymbolicLink()) {
+      throw new Error(`Target must not be a symbolic link: ${lexicalTarget}`);
+    }
+    if (!existingTarget.isDirectory()) {
+      throw new Error(`Target exists and is not a directory: ${lexicalTarget}`);
+    }
+    return realpathSync(lexicalTarget);
+  }
+
+  let cursor = lexicalTarget;
+  const missingParts = [];
+  while (!pathEntry(cursor)) {
+    const parent = dirname(cursor);
+    if (parent === cursor) {
+      throw new Error(`Could not resolve a parent directory for target: ${lexicalTarget}`);
+    }
+    missingParts.unshift(relative(parent, cursor));
+    cursor = parent;
+  }
+
+  const existingAncestor = pathEntry(cursor);
+  if (existingAncestor.isSymbolicLink() || !existingAncestor.isDirectory()) {
+    const canonicalAncestor = realpathSync(cursor);
+    if (!lstatSync(canonicalAncestor).isDirectory()) {
+      throw new Error(`Target parent is not a directory: ${cursor}`);
+    }
+    return join(canonicalAncestor, ...missingParts);
+  }
+  return join(realpathSync(cursor), ...missingParts);
+}
+
+function assertSafeDestination(targetRoot, destination) {
+  const rel = relative(targetRoot, destination);
+  if (!rel || rel.startsWith('..') || isAbsolute(rel)) {
+    throw new Error(`Refusing to write outside target: ${destination}`);
+  }
+
+  let current = targetRoot;
+  const components = rel.split(sep).filter(Boolean);
+  for (const component of components) {
+    current = join(current, component);
+    const entry = pathEntry(current);
+    if (!entry) {
+      return;
+    }
+    if (entry.isSymbolicLink()) {
+      throw new Error(`Refusing to write through symbolic link: ${relative(targetRoot, current)}`);
+    }
+  }
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
@@ -177,22 +198,31 @@ function main() {
   }
 
   const date = args.date || profile.initializedAt || new Date().toISOString().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw new Error('Initialization date must use YYYY-MM-DD.');
+  if (!isValidDate(date)) {
+    throw new Error('Initialization date must be a valid YYYY-MM-DD date.');
   }
 
-  const target = resolve(args.target);
-  if (existsSync(target) && !statSync(target).isDirectory()) {
-    throw new Error(`Target exists and is not a directory: ${target}`);
+  const target = resolveTarget(args.target);
+  const oppositeEntrypoint = adapter === 'generic' ? 'SOUL.md' : 'OWNER_AGENT.md';
+  if (pathEntry(join(target, oppositeEntrypoint))) {
+    throw new Error(`Refusing to mix adapters: target already contains ${oppositeEntrypoint}. Remove it or choose the matching adapter.`);
   }
 
   const operations = [];
   const skipped = [];
 
-  function planWrite(path, content) {
-    if (existsSync(path) && !args.force) {
-      skipped.push(path);
-      return;
+  function planWrite(relPath, content) {
+    const path = join(target, relPath);
+    assertSafeDestination(target, path);
+    const existing = pathEntry(path);
+    if (existing) {
+      if (!existing.isFile()) {
+        throw new Error(`Refusing to overwrite non-regular path: ${relative(target, path)}`);
+      }
+      if (!args.force) {
+        skipped.push(path);
+        return;
+      }
     }
     operations.push({ type: 'write', path, content });
   }
@@ -200,9 +230,16 @@ function main() {
   function planCopyDirectory(sourceDir, targetDir) {
     for (const file of walkFiles(sourceDir)) {
       const destination = join(targetDir, file.relative);
-      if (existsSync(destination) && !args.force) {
-        skipped.push(destination);
-        continue;
+      assertSafeDestination(target, destination);
+      const existing = pathEntry(destination);
+      if (existing) {
+        if (!existing.isFile()) {
+          throw new Error(`Refusing to overwrite non-regular path: ${relative(target, destination)}`);
+        }
+        if (!args.force) {
+          skipped.push(destination);
+          continue;
+        }
       }
       operations.push({ type: 'copy', source: file.source, path: destination });
     }
@@ -212,13 +249,13 @@ function main() {
 
   if (adapter === 'generic') {
     const template = readFileSync(GENERIC_TEMPLATE, 'utf8');
-    planWrite(join(target, 'OWNER_AGENT.md'), renderTemplate(template, profile, date));
+    planWrite('OWNER_AGENT.md', renderTemplate(template, profile, date));
   } else {
     const template = readFileSync(ORCA_TEMPLATE, 'utf8');
-    planWrite(join(target, 'SOUL.md'), renderTemplate(template, profile, date));
+    planWrite('SOUL.md', renderTemplate(template, profile, date));
   }
 
-  planWrite(join(target, 'MEMORY.md'), memorySeed(profile, date));
+  planWrite('MEMORY.md', memorySeed(profile, date));
 
   if (args.dryRun) {
     console.log(`Dry run: ${operations.length} file(s) would be written, ${skipped.length} existing file(s) skipped.`);
@@ -230,6 +267,7 @@ function main() {
 
   mkdirSync(target, { recursive: true });
   for (const operation of operations) {
+    assertSafeDestination(target, operation.path);
     mkdirSync(dirname(operation.path), { recursive: true });
     if (operation.type === 'write') {
       writeFileSync(operation.path, operation.content, 'utf8');

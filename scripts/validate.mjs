@@ -1,23 +1,13 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { isValidDate, normalizeProfile } from './profile.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const TEMPLATE_NAMES = [
-  '01-intake-brief.md',
-  '02-design-l1.md',
-  '03-design-l2.md',
-  '04-design-l3.md',
-  '05-worker-brief.md',
-  '06-checker-brief.md',
-  '07-evidence-report.md',
-  '08-rule-enforcement-map.md',
-  '09-retrospective.md',
-  '10-verification-skill.md',
-  '11-measurement-plan.md',
-];
 const REQUIRED_SCAFFOLD_FILES = [
+  '.gitignore',
   'README.md',
   'README.zh-CN.md',
   'LICENSE',
@@ -25,27 +15,33 @@ const REQUIRED_SCAFFOLD_FILES = [
   'profile.example.json',
   'skills/owner-mode/SKILL.md',
   'skills/owner-mode/references/owner-agent.md',
-  'skills/owner-mode/references/playbooks.md',
-  'skills/owner-mode/references/checklists.md',
+  'skills/owner-mode/scripts/check-worker-scope.mjs',
+  'skills/owner-mode/scripts/check-evidence.mjs',
   'adapters/README.md',
   'adapters/generic/AGENTS.snippet.md',
   'adapters/generic/OWNER_AGENT.template.md',
   'adapters/orca/README.md',
   'adapters/orca/SOUL.template.md',
   'docs/design-notes.md',
+  'docs/process-audit.md',
   'scripts/init.mjs',
+  'scripts/profile.mjs',
   'scripts/validate.mjs',
+  'scripts/verify.mjs',
+  'skills/verify-owner-agent-scaffold/SKILL.md',
+  'skills/verify-owner-agent-scaffold/features/README.md',
+  'skills/verify-owner-agent-scaffold/features/generic-init.md',
+  'skills/verify-owner-agent-scaffold/features/orca-adapter.md',
+  'skills/verify-owner-agent-scaffold/features/validation.md',
+  'skills/verify-owner-agent-scaffold/features/runtime-checks.md',
   'tests/init.test.mjs',
+  'tests/runtime.test.mjs',
   '.github/workflows/ci.yml',
-  ...TEMPLATE_NAMES.map((name) => `skills/owner-mode/assets/templates/${name}`),
 ];
-const REQUIRED_TARGET_FILES = [
-  'MEMORY.md',
-  'skills/owner-mode/SKILL.md',
-  'skills/owner-mode/references/owner-agent.md',
-  'skills/owner-mode/references/playbooks.md',
-  'skills/owner-mode/references/checklists.md',
-  ...TEMPLATE_NAMES.map((name) => `skills/owner-mode/assets/templates/${name}`),
+const REQUIRED_SCAFFOLD_DIRS = [
+  'skills/owner-mode/references/playbooks',
+  'skills/owner-mode/assets/templates',
+  'skills/verify-owner-agent-scaffold/features',
 ];
 const KNOWN_PLACEHOLDERS = new Set([
   'AGENT_NAME',
@@ -58,10 +54,12 @@ const KNOWN_PLACEHOLDERS = new Set([
   'SCAFFOLD_VERSION',
 ]);
 const SECRET_PATTERNS = [
-  { name: 'absolute user path', regex: /\/Users\/[A-Za-z0-9._-]+/g },
-  { name: 'GitHub token', regex: /ghp_[A-Za-z0-9]{20,}/g },
+  { name: 'absolute macOS user path', regex: /\/Users\/[A-Za-z0-9._-]+/g },
+  { name: 'absolute Linux user path', regex: /\/home\/[A-Za-z0-9._-]+/g },
+  { name: 'absolute Windows user path', regex: /[A-Za-z]:[\\/]Users[\\/][A-Za-z0-9._-]+/g },
+  { name: 'GitHub token', regex: /gh[pousr]_[A-Za-z0-9]{20,}/g },
   { name: 'GitHub fine-grained token', regex: /github_pat_[A-Za-z0-9_]{20,}/g },
-  { name: 'OpenAI-style key', regex: /sk-[A-Za-z0-9]{20,}/g },
+  { name: 'OpenAI-style key', regex: /sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}/g },
   { name: 'AWS access key', regex: /AKIA[0-9A-Z]{16}/g },
   { name: 'private key block', regex: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
 ];
@@ -113,6 +111,74 @@ function walkFiles(dir, base = dir, filter = () => true) {
   return files;
 }
 
+function gitVisibleFiles(root) {
+  const probe = spawnSync('git', ['-C', root, 'rev-parse', '--is-inside-work-tree'], {
+    encoding: 'utf8',
+  });
+  if (probe.status !== 0 || probe.stdout.trim() !== 'true') {
+    return null;
+  }
+  const listed = spawnSync('git', [
+    '-C', root,
+    'ls-files', '--cached', '--others', '--exclude-standard', '-z',
+  ], {
+    encoding: 'utf8',
+    maxBuffer: 20 * 1024 * 1024,
+  });
+  if (listed.status !== 0) {
+    return null;
+  }
+  const files = new Set();
+  for (const rel of listed.stdout.split('\0')) {
+    if (rel) {
+      files.add(join(root, rel));
+    }
+  }
+  return [...files].filter((file) => isRegularFile(file));
+}
+
+function pathEntry(path) {
+  try {
+    return lstatSync(path);
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
+      return null;
+    }
+    throw error;
+  }
+}
+
+function isRegularFile(path) {
+  const entry = pathEntry(path);
+  return entry !== null && entry.isFile();
+}
+
+function checkNoSymlinks(root, base, errors) {
+  const entry = pathEntry(root);
+  if (!entry) {
+    return;
+  }
+  if (entry.isSymbolicLink()) {
+    errors.push(`${displayPath(root, base)}: symbolic link is not allowed`);
+    return;
+  }
+  if (!entry.isDirectory()) {
+    return;
+  }
+  for (const child of readdirSync(root, { withFileTypes: true })) {
+    const fullPath = join(root, child.name);
+    const childEntry = pathEntry(fullPath);
+    if (!childEntry) {
+      continue;
+    }
+    if (childEntry.isSymbolicLink()) {
+      errors.push(`${displayPath(fullPath, base)}: symbolic link is not allowed`);
+    } else if (childEntry.isDirectory()) {
+      checkNoSymlinks(fullPath, base, errors);
+    }
+  }
+}
+
 function stripCodeBlocks(text) {
   return text.replace(/```[\s\S]*?```/g, '');
 }
@@ -143,8 +209,8 @@ function checkLocalLinks(file, text, base, errors) {
   }
 }
 
-function checkPlaceholders(file, text, allowed, base, errors) {
-  const clean = stripCodeBlocks(text);
+function checkPlaceholders(file, text, allowed, base, errors, { stripFences = true } = {}) {
+  const clean = stripFences ? stripCodeBlocks(text) : text;
   const placeholderPattern = /\{\{([A-Z0-9_]+)\}\}/g;
   let match;
   while ((match = placeholderPattern.exec(clean)) !== null) {
@@ -163,32 +229,141 @@ function checkSecrets(file, text, base, errors) {
   }
 }
 
-function checkSkillFrontmatter(file, errors) {
+function checkSkillFrontmatter(file, expectedName, base, errors) {
   const text = readFileSync(file, 'utf8');
-  const match = text.match(/^---\n([\s\S]*?)\n---/);
-  if (!match) {
-    errors.push(`${displayPath(file, ROOT)}: missing YAML frontmatter`);
+  const lines = text.split(/\r?\n/);
+  if (lines[0] !== '---') {
+    errors.push(`${displayPath(file, base)}: missing YAML frontmatter`);
     return;
   }
-  const frontmatter = match[1];
-  if (!/^name:\s*owner-mode\s*$/m.test(frontmatter)) {
-    errors.push(`${displayPath(file, ROOT)}: frontmatter name must be "owner-mode"`);
+  const closingIndex = lines.findIndex((line, index) => index > 0 && line === '---');
+  if (closingIndex === -1) {
+    errors.push(`${displayPath(file, base)}: missing closing YAML frontmatter delimiter`);
+    return;
   }
-  if (!/^description:\s*\S+/m.test(frontmatter)) {
-    errors.push(`${displayPath(file, ROOT)}: frontmatter description is required`);
+
+  const fields = new Map();
+  let index = 1;
+  while (index < closingIndex) {
+    const line = lines[index];
+    if (!line.trim() || line.trim().startsWith('#')) {
+      index += 1;
+      continue;
+    }
+    if (/^\s/.test(line)) {
+      errors.push(`${displayPath(file, base)}: invalid YAML frontmatter indentation`);
+      index += 1;
+      continue;
+    }
+    const match = line.match(/^([A-Za-z0-9_-]+):(?:\s*(.*))?$/);
+    if (!match) {
+      errors.push(`${displayPath(file, base)}: invalid YAML frontmatter line`);
+      index += 1;
+      continue;
+    }
+    const key = match[1];
+    const rawValue = (match[2] || '').trim();
+    if (fields.has(key)) {
+      errors.push(`${displayPath(file, base)}: duplicate frontmatter field "${key}"`);
+      index += 1;
+      continue;
+    }
+
+    if (/^[|>][+-]?$/.test(rawValue)) {
+      const blockLines = [];
+      let nextIndex = index + 1;
+      while (nextIndex < closingIndex
+        && (!lines[nextIndex].trim() || /^\s+/.test(lines[nextIndex]))) {
+        blockLines.push(lines[nextIndex].trim());
+        nextIndex += 1;
+      }
+      const content = blockLines.join('\n').trim();
+      if (!content) {
+        if (key === 'description') {
+          errors.push(`${displayPath(file, base)}: frontmatter description is required`);
+        } else {
+          errors.push(`${displayPath(file, base)}: frontmatter field "${key}" is empty`);
+        }
+      } else {
+        fields.set(key, content);
+      }
+      index = nextIndex;
+      continue;
+    }
+
+    if (/^[\[{&*!@`%]/.test(rawValue) || /^-\s/.test(rawValue)) {
+      errors.push(`${displayPath(file, base)}: invalid YAML frontmatter value for "${key}"`);
+      index += 1;
+      continue;
+    }
+
+    let value = rawValue;
+    if (value.startsWith('"')) {
+      if (value.length < 2 || !value.endsWith('"')) {
+        errors.push(`${displayPath(file, base)}: invalid YAML frontmatter value for "${key}"`);
+        index += 1;
+        continue;
+      }
+      value = value.slice(1, -1).trim();
+    } else if (value.startsWith("'")) {
+      if (value.length < 2 || !value.endsWith("'")) {
+        errors.push(`${displayPath(file, base)}: invalid YAML frontmatter value for "${key}"`);
+        index += 1;
+        continue;
+      }
+      value = value.slice(1, -1).trim();
+    }
+    fields.set(key, value);
+    index += 1;
+
+    if (!rawValue) {
+      while (index < closingIndex
+        && (!lines[index].trim() || /^\s+/.test(lines[index]))) {
+        const nested = lines[index].trim();
+        if (nested && !nested.startsWith('#')
+          && !/^[A-Za-z0-9_-]+:\s*\S.*$/.test(nested)) {
+          errors.push(`${displayPath(file, base)}: invalid nested YAML frontmatter line`);
+        }
+        index += 1;
+      }
+    }
+  }
+
+  if (fields.get('name') !== expectedName) {
+    errors.push(`${displayPath(file, base)}: frontmatter name must be "${expectedName}"`);
+  }
+  const description = fields.get('description');
+  if (!description || description === '|' || description === '>') {
+    errors.push(`${displayPath(file, base)}: frontmatter description is required`);
   }
 }
 
 function validateScaffold() {
   const errors = [];
   for (const rel of REQUIRED_SCAFFOLD_FILES) {
-    if (!existsSync(join(ROOT, rel))) {
+    const entry = pathEntry(join(ROOT, rel));
+    if (!entry) {
       errors.push(`missing required file: ${rel}`);
+    } else if (!entry.isFile()) {
+      errors.push(`required path is not a regular file: ${rel}`);
+    }
+  }
+  for (const rel of REQUIRED_SCAFFOLD_DIRS) {
+    const entry = pathEntry(join(ROOT, rel));
+    if (!entry) {
+      errors.push(`missing required directory: ${rel}`);
+    } else if (!entry.isDirectory()) {
+      errors.push(`required path is not a directory: ${rel}`);
+    } else {
+      const markdown = walkFiles(join(ROOT, rel), ROOT, (file) => file.endsWith('.md'));
+      if (markdown.length === 0) {
+        errors.push(`required directory contains no Markdown files: ${rel}`);
+      }
     }
   }
 
   const packagePath = join(ROOT, 'package.json');
-  if (existsSync(packagePath)) {
+  if (isRegularFile(packagePath)) {
     try {
       const pkg = JSON.parse(readFileSync(packagePath, 'utf8'));
       if (pkg.dependencies && Object.keys(pkg.dependencies).length > 0) {
@@ -197,49 +372,50 @@ function validateScaffold() {
       if (pkg.devDependencies && Object.keys(pkg.devDependencies).length > 0) {
         errors.push('package.json: devDependencies must stay empty');
       }
+      for (const script of ['test', 'validate', 'verify']) {
+        if (!pkg.scripts || typeof pkg.scripts[script] !== 'string') {
+          errors.push(`package.json: missing script "${script}"`);
+        }
+      }
     } catch (error) {
       errors.push(`package.json: invalid JSON (${error.message})`);
     }
   }
 
   const profilePath = join(ROOT, 'profile.example.json');
-  if (existsSync(profilePath)) {
+  if (isRegularFile(profilePath)) {
     try {
       const profile = JSON.parse(readFileSync(profilePath, 'utf8'));
-      for (const key of ['agentName', 'slug', 'mission', 'reporting']) {
-        if (typeof profile[key] !== 'string' || !profile[key].trim()) {
-          errors.push(`profile.example.json: "${key}" must be a non-empty string`);
-        }
-      }
-      if (!Array.isArray(profile.products) || profile.products.length === 0) {
-        errors.push('profile.example.json: "products" must be a non-empty array');
-      }
-      if (!Array.isArray(profile.boundaries) || profile.boundaries.length === 0) {
-        errors.push('profile.example.json: "boundaries" must be a non-empty array');
+      normalizeProfile(profile);
+      if (!isValidDate(profile.initializedAt)) {
+        errors.push('profile.example.json: "initializedAt" must be a valid YYYY-MM-DD date');
       }
     } catch (error) {
-      errors.push(`profile.example.json: invalid JSON (${error.message})`);
+      const detail = error instanceof SyntaxError ? `invalid JSON (${error.message})` : error.message;
+      errors.push(`profile.example.json: ${detail}`);
     }
   }
 
   const skillPath = join(ROOT, 'skills', 'owner-mode', 'SKILL.md');
-  if (existsSync(skillPath)) {
-    checkSkillFrontmatter(skillPath, errors);
+  if (isRegularFile(skillPath)) {
+    checkSkillFrontmatter(skillPath, 'owner-mode', ROOT, errors);
   }
 
-  const templateDir = join(ROOT, 'skills', 'owner-mode', 'assets', 'templates');
-  if (existsSync(templateDir)) {
-    const templates = readdirSync(templateDir).filter((name) => name.endsWith('.md'));
-    if (templates.length < TEMPLATE_NAMES.length) {
-      errors.push(`expected at least ${TEMPLATE_NAMES.length} templates, found ${templates.length}`);
-    }
+  const verifySkillPath = join(ROOT, 'skills', 'verify-owner-agent-scaffold', 'SKILL.md');
+  if (isRegularFile(verifySkillPath)) {
+    checkSkillFrontmatter(verifySkillPath, 'verify-owner-agent-scaffold', ROOT, errors);
   }
 
-  const markdownFiles = walkFiles(ROOT, ROOT, (file) => file.endsWith('.md'));
-  for (const file of markdownFiles) {
-    const rel = relative(ROOT, file);
+  checkNoSymlinks(join(ROOT, 'skills'), ROOT, errors);
+
+  const allFiles = gitVisibleFiles(ROOT) || walkFiles(ROOT, ROOT);
+  for (const file of allFiles) {
+    const rel = relative(ROOT, file).split(sep).join('/');
     const text = readFileSync(file, 'utf8');
     checkSecrets(file, text, ROOT, errors);
+    if (!rel.endsWith('.md')) {
+      continue;
+    }
     checkLocalLinks(file, text, ROOT, errors);
     if (rel.startsWith('skills/owner-mode/assets/templates/')) {
       continue;
@@ -251,47 +427,79 @@ function validateScaffold() {
     checkPlaceholders(file, text, allowed, ROOT, errors);
   }
 
-  const checkedFiles = new Set([
-    ...markdownFiles,
-    ...REQUIRED_SCAFFOLD_FILES.map((rel) => join(ROOT, rel)),
-  ]);
-  return { errors, stats: { files: checkedFiles.size } };
+  return { errors, stats: { files: allFiles.length } };
 }
 
 function validateTarget(targetArg) {
   const target = resolve(targetArg);
   const errors = [];
-  if (!existsSync(target) || !statSync(target).isDirectory()) {
+  const targetEntry = pathEntry(target);
+  if (!targetEntry || !targetEntry.isDirectory()) {
     return { errors: [`target is not a directory: ${target}`], stats: { files: 0 } };
   }
+  checkNoSymlinks(join(target, 'skills'), target, errors);
 
-  for (const rel of REQUIRED_TARGET_FILES) {
-    if (!existsSync(join(target, rel))) {
-      errors.push(`missing required file: ${rel}`);
+  const sourceSkillDir = join(ROOT, 'skills', 'owner-mode');
+  const sourceSkillFiles = walkFiles(sourceSkillDir, sourceSkillDir);
+  for (const sourceFile of sourceSkillFiles) {
+    const rel = relative(sourceSkillDir, sourceFile);
+    const destination = join(target, 'skills', 'owner-mode', rel);
+    const displayRel = rel.split(sep).join('/');
+    const destinationEntry = pathEntry(destination);
+    if (!destinationEntry) {
+      errors.push(`missing required file: skills/owner-mode/${displayRel}`);
+    } else if (!destinationEntry.isFile()) {
+      errors.push(`required path is not a regular file: skills/owner-mode/${displayRel}`);
     }
   }
-  if (!existsSync(join(target, 'OWNER_AGENT.md')) && !existsSync(join(target, 'SOUL.md'))) {
+
+  const memoryEntry = pathEntry(join(target, 'MEMORY.md'));
+  if (!memoryEntry) {
+    errors.push('missing required file: MEMORY.md');
+  } else if (!memoryEntry.isFile()) {
+    errors.push('required path is not a regular file: MEMORY.md');
+  }
+
+  const existingEntrypoints = ['OWNER_AGENT.md', 'SOUL.md']
+    .filter((name) => pathEntry(join(target, name)));
+  if (existingEntrypoints.length === 0) {
     errors.push('missing generated entrypoint: OWNER_AGENT.md or SOUL.md');
+  } else if (existingEntrypoints.length > 1) {
+    errors.push(`conflicting generated entrypoints: ${existingEntrypoints.join(' and ')}`);
+  }
+  for (const name of existingEntrypoints) {
+    if (!isRegularFile(join(target, name))) {
+      errors.push(`generated entrypoint is not a regular file: ${name}`);
+    }
   }
 
   const generatedFiles = ['OWNER_AGENT.md', 'SOUL.md', 'MEMORY.md']
     .map((name) => join(target, name))
-    .filter((file) => existsSync(file));
+    .filter((file) => isRegularFile(file));
   for (const file of generatedFiles) {
     const text = readFileSync(file, 'utf8');
     checkSecrets(file, text, target, errors);
-    checkPlaceholders(file, text, new Set(), target, errors);
+    checkLocalLinks(file, text, target, errors);
+    checkPlaceholders(file, text, new Set(), target, errors, { stripFences: false });
   }
 
   const skillDir = join(target, 'skills', 'owner-mode');
-  const skillFiles = walkFiles(skillDir, target, (file) => file.endsWith('.md'));
+  const targetSkillPath = join(skillDir, 'SKILL.md');
+  if (isRegularFile(targetSkillPath)) {
+    checkSkillFrontmatter(targetSkillPath, 'owner-mode', target, errors);
+  }
+
+  const skillFiles = walkFiles(skillDir, target);
   for (const file of skillFiles) {
-    const rel = relative(target, file);
+    const rel = relative(target, file).split(sep).join('/');
     const text = readFileSync(file, 'utf8');
     checkSecrets(file, text, target, errors);
+    if (!rel.endsWith('.md')) {
+      continue;
+    }
     checkLocalLinks(file, text, target, errors);
     if (!rel.startsWith('skills/owner-mode/assets/templates/')) {
-      checkPlaceholders(file, text, new Set(), target, errors);
+      checkPlaceholders(file, text, new Set(), target, errors, { stripFences: false });
     }
   }
 

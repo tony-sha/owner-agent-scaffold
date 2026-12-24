@@ -8,18 +8,20 @@
 
 {{CONTEXT}}
 
-## Scope
+## Scope and non-goals
 
-{{SCOPE}}
-
-## Non-goals
-
-- {{NON_GOAL}}
+- Scope: {{SCOPE}}
+- Non-goals: {{NON_GOALS}}
 
 ## File ownership
 
-- Own: {{OWNED_FILES}}
-- Do not modify: {{UNOWNED_FILES}}
+Owned repo-relative paths or globs, one per line (`*` and `**` are supported):
+
+<!-- scope:start -->
+- `{{OWNED_PATH}}`
+<!-- scope:end -->
+
+Do not modify: {{UNOWNED_FILES}}
 
 ## Frozen contract
 
@@ -29,7 +31,7 @@
 
 - {{DONE_CRITERION}}
 
-## Evidence required
+## Required evidence
 
 - Commit SHA
 - Files changed

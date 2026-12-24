@@ -23,7 +23,7 @@
 - Threshold: {{THRESHOLD}}
 - Noise floor: {{NOISE_FLOOR}}
 - Limiter: {{LIMITER}}
-- Possible confounders: {{CONFOUNDERS}}
+- Confounders: {{CONFOUNDERS}}
 - Repeats and order: {{REPEATS_AND_ORDER}}
 - Median and range: {{MEDIAN_AND_RANGE}}
 - Conclusion: supported | rejected | inconclusive

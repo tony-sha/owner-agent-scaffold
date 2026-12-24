@@ -8,12 +8,13 @@
 
 ## 包含什么
 
-- L0-L3 风险分级与硬升档规则。
-- 需求接收、设计、委派、并行、审查、验证、发布、No Prose 审计和复盘 playbook。
-- 可直接填写的需求简报、设计文档、Worker Brief、Checker Brief、证据报告、测量计划、验证 Skill 和规则执行对照表模板。
+- 精简的 Owner 契约，包含 L0-L3 风险分级、硬升档规则和模式路由。
+- 7 个按需加载的小 playbook：intake、design、delegate、review、verify、release、reflect。
+- 9 个只在产出对应工件时使用的模板。L0/L1 不写 Markdown 设计文档，直接在任务记录中把失败测试、diff 和真实命令输出作为契约。
 - 自带 `owner-mode` skill，可直接安装到支持 skills 的 harness。
 - 通用适配器和可选 Orca 适配器。
-- 零依赖初始化脚本与校验脚本。
+- 零依赖初始化、校验、Worker 范围检查和证据检查脚本。
+- 仓库自身的 `verify-owner-agent-scaffold` 项目内验证 skill。
 - 测试与 GitHub Actions。
 
 ## 核心闭环
@@ -40,6 +41,8 @@ node scripts/init.mjs --profile profile.local.json --target ./my-owner --adapter
 node scripts/validate.mjs --target ./my-owner
 ```
 
+`my-owner/` 与 `profile.local.json` 已被 Git 忽略，仓库校验会跳过这些本地输出。
+
 Orca 机器人目录可以使用可选适配器：
 
 ```bash
@@ -52,6 +55,20 @@ Orca 适配器只写入 `SOUL.md`、`MEMORY.md` 和 `skills/owner-mode/`，不�
 
 把 `skills/owner-mode/` 复制到 harness 支持的 skills 目录。若 harness 读取根指令文件，把 `adapters/generic/AGENTS.snippet.md` 粘贴到 `AGENTS.md`、`CLAUDE.md` 或系统提示词。核心契约全部是纯 Markdown，没有运行时依赖。
 
+## 运行态校验
+
+skill 自带两个零依赖脚本，把原本只靠文字约定的契约变成可执行检查：
+
+```bash
+node skills/owner-mode/scripts/check-worker-scope.mjs \
+  --repo /path/to/project --brief worker-brief.md --base main
+
+node skills/owner-mode/scripts/check-evidence.mjs \
+  --repo /path/to/project --report evidence-report.md
+```
+
+`check-worker-scope.mjs` 读取 Worker Brief 的 `<!-- scope:start -->` 块，把声明的仓库相对路径或 glob 与 `git diff --name-only` 对比。`check-evidence.mjs` 校验报告中的 commit SHA 是否指向 `HEAD`（或 `--head`），并要求至少有一条填写完整的命令记录。范围检查传入 `--head <ref>` 时可比较两个 commit。两者失败时都会以非零状态退出并说明原因。
+
 ## 设计来源
 
 本脚手架受 Lauren Tan 的 [pstack](https://github.com/cursor/plugins/tree/main/pstack) 与项目内形成的 L0-L3 Owner Agent 工作流启发，是独立整理与实现，与 pstack 官方无隶属或背书关系。
@@ -61,6 +78,7 @@ Orca 适配器只写入 `SOUL.md`、`MEMORY.md` 和 `skills/owner-mode/`，不�
 ```bash
 npm test
 npm run validate
+npm run verify
 ```
 
-两条命令都只需要 Node 20 或更新版本，无外部依赖。
+这些命令都只需要 Node 20 或更新版本，无外部依赖。`npm run verify` 会跑测试、校验、运行态检查测试、真实通用初始化、真实 Orca 初始化、适配器隔离检查和 dry-run 检查。
