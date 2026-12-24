@@ -4,7 +4,7 @@ Use before acceptance or release.
 
 1. Identify the final commit and artifact.
 2. Run the real entry point and user path. Compile-only results, self-report, and stale caches are insufficient.
-3. Save commands, exit codes, outputs, screenshots, logs, and artifacts. Use [05-evidence-report.md](../../assets/templates/05-evidence-report.md) when a durable record is needed.
+3. Keep one canonical [05-evidence-report.md](../../assets/templates/05-evidence-report.md) in the internal task workspace (worker creates, rework updates, owner appends at acceptance; keep out of code diffs and public PRs) and reference its path instead of copying command tables.
 4. Run `node skills/owner-mode/scripts/check-evidence.mjs --repo <repo> --report <report>` to confirm the reported commit matches `HEAD`, the working tree is clean (or `--allow-dirty`), and recorded commands exited 0 (or `--allow-nonzero-exit`).
 5. Clean up side effects after saving evidence and confirm the evidence came from the final version.
 

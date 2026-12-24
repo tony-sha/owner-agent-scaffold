@@ -1,10 +1,21 @@
 # Evidence Report
 
+Canonical report stored in the internal task workspace (never committed to code diffs or public PRs).
+
 ## Identity
 
 - Commit SHA: {{COMMIT_SHA}}
 - Artifact: {{ARTIFACT}}
 - Environment: {{ENVIRONMENT}}
+
+## Acceptance mapping
+
+Map each design acceptance ID once (`PASS` requires all passing; keep full outputs in `Commands and outputs`).
+
+| ID | Test or command | Observed result |
+| --- | --- | --- |
+| A1 | {{TEST_OR_COMMAND_1}} | {{OBSERVED_RESULT_1}} |
+| A2 | {{TEST_OR_COMMAND_2}} | {{OBSERVED_RESULT_2}} |
 
 ## Commands and outputs
 

@@ -34,7 +34,7 @@
 
 ## Acceptance and metrics (metrics optional when not applicable)
 
-- Acceptance: {{ACCEPTANCE}}
+- Acceptance (use stable IDs `A1`, `A2`, ... for observable external behavior, mapped 1-to-1 in `05-evidence-report.md`): {{ACCEPTANCE}}
 - Metrics (optional): {{METRICS}}
 - Threshold and noise floor (optional): {{THRESHOLD_AND_NOISE_FLOOR}}
 

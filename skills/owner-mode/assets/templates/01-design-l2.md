@@ -15,7 +15,12 @@
 
 ## Acceptance
 
-- {{ACCEPTANCE_EXAMPLE}}
+Observable external behavior only (keep internal implementation rules in `Behavior contract`):
+
+| ID | Scenario | Expected |
+| --- | --- | --- |
+| A1 | {{SCENARIO_1}} | {{EXPECTED_1}} |
+| A2 | {{SCENARIO_2}} | {{EXPECTED_2}} |
 
 ## Verification
 

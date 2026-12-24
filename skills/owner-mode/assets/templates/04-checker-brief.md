@@ -7,9 +7,14 @@ You are an independent, read-only, context-isolated checker. Do not edit code or
 - Base commit: {{BASE_COMMIT}}
 - Head commit: {{HEAD_COMMIT}}
 - Design contract: {{DESIGN_CONTRACT_PATH}}
-- Worker evidence: {{WORKER_EVIDENCE_PATH}}
+- Canonical evidence report: {{EVIDENCE_REPORT_PATH}}
 - Scope: {{REVIEW_SCOPE}}
 - High-risk boundaries and acceptance items: {{HIGH_RISK_BOUNDARIES}}
+
+## Check focus
+
+- Confirm every design acceptance ID is mapped once and passing; spot-check high-risk items.
+- File P1 for missing/failing mapping or `PASS` reported despite known failures or contract conflicts.
 
 ## Finding format
 
