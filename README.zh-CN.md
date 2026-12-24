@@ -2,26 +2,26 @@
 
 [English](README.md) · [MIT License](LICENSE)
 
-一套与具体 Agent harness 解耦的 Owner Agent 标准脚手架。它把目标澄清、风险分级、设计契约、委派、独立只读审查、真实产物验证、测量纪律和结构沉淀落成可直接使用的文件与命令。
+一套与具体 Agent harness 解耦的 Owner Agent 标准脚手架。它把目标澄清、风险分级、只读 Triage、设计契约、委派、独立只读审查、真实产物验证、测量纪律和结构沉淀落成可直接使用的文件与命令。
 
 模型选择由当前 harness 配置决定，本脚手架不推荐任何模型。
 
 ## 包含什么
 
-- 精简的 Owner 契约，包含 L0-L3 风险分级、硬升档规则和模式路由。
-- 7 个按需加载的小 playbook：intake、design、delegate、review、verify、release、reflect。
-- 9 个只在产出对应工件时使用的模板。L0/L1 不写 Markdown 设计文档，直接在任务记录中把失败测试、diff 和真实命令输出作为契约。
+- 精简的 Owner 契约（`owner-agent.md`），定义红线、L0-L3 风险分级、硬升档规则、Worker 停工边界与结项度量口径。
+- 7 个按需加载的小 playbook（intake、design、delegate、review、verify、release、reflect），由 `SKILL.md` 统一路由。
+- 9 个只在产出对应工件时使用的模板。L0 仅在任务记录写清变更与验收检查；L1 以失败测试、diff 和真实命令输出作为契约，两者均不写 Markdown 设计文档。
+- 明确的协作复用机制：根因不明时先派只读、仅回报事实的 Triage Worker；Worker 自主决定私有实现细节，遇外部契约或安全边界缺口停工汇报；L3 前置设计复核不占实现后审查预算，发布审查只审增量并复用已通过分项审查。
 - 自带 `owner-mode` skill，可直接安装到支持 skills 的 harness。
-- 通用适配器和可选 Orca 适配器。
+- 通用适配器和可选 Orca 适配器（详见 [adapters/README.md](adapters/README.md)）。
 - 零依赖初始化、校验、Worker 范围检查和证据检查脚本。
-- 仓库自身的 `verify-owner-agent-scaffold` 项目内验证 skill。
-- 测试与 GitHub Actions。
+- 仓库自身的 `verify-owner-agent-scaffold` 项目内验证 skill，以及测试与 GitHub Actions。
 
 ## 核心闭环
 
 ```mermaid
 flowchart LR
-  A[复述需求] --> B[Sharpen 与定档]
+  A[复述需求] --> B[Reframe / Sharpen / 只读 Triage 与定档]
   B --> C[写设计契约]
   C --> D[委派 Worker]
   D --> E[验证真实产物]
@@ -29,6 +29,15 @@ flowchart LR
   F --> G[复盘并固化机制]
   G -.-> A
 ```
+
+## 风险分级
+
+| 档位 | 典型范围 | 必备产出 | 必备流程 |
+| --- | --- | --- | --- |
+| L0 | 文档、徽章、文案、版本元数据、纯配置、社区提交 | 任务记录中的变更与验收说明；不写 Markdown 文档 | 单 Worker、隐私扫描、CI、diff 审查 |
+| L1 | 单模块、根因清晰的局部缺陷（不涉安全/隐私/协议/核心规则） | 失败测试、diff、真实命令输出；不写 Markdown 文档 | 先复现再修复、邻近回归 |
+| L2 | 常规功能、规则、解析器、评分、报告、适配器、非安全跨模块契约 | 一页设计契约 | 单 Worker 端到端实现、1 名独立只读 Checker |
+| L3 | 安全、隐私、不可信输入、协议、核心架构、大重构、公开发布 | 完整设计（rollback、E2E 矩阵、审批门禁必选；alternatives 与 metrics 按需） | 全量测试、真实 QA、隐私扫描、最终 Checker、人类 Owner 审批 |
 
 ## 快速开始
 
@@ -53,7 +62,7 @@ Orca 适配器只写入 `SOUL.md`、`MEMORY.md` 和 `skills/owner-mode/`，不�
 
 ## 在其他 harness 中使用
 
-把 `skills/owner-mode/` 复制到 harness 支持的 skills 目录。若 harness 读取根指令文件，把 `adapters/generic/AGENTS.snippet.md` 粘贴到 `AGENTS.md`、`CLAUDE.md` 或系统提示词。核心契约全部是纯 Markdown，没有运行时依赖。
+把 `skills/owner-mode/` 复制到 harness 支持的 skills 目录。若 harness 读取根指令文件，把 [adapters/generic/AGENTS.snippet.md](adapters/generic/AGENTS.snippet.md) 粘贴到 `AGENTS.md`、`CLAUDE.md` 或系统提示词。核心契约全部是纯 Markdown，没有运行时依赖。
 
 ## 运行态校验
 

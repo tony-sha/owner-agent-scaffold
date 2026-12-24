@@ -9,9 +9,9 @@ A harness-agnostic operating scaffold for agents that own a product or workstrea
 
 ## What is inside
 
-- A compact owner contract with L0-L3 risk tiers, escalation rules, and a mode router.
-- Seven small playbooks loaded on demand: intake, design, delegate, review, verify, release, and reflect.
-- Nine templates used only when the work produces that artifact. L0 and L1 keep the contract in the task record and use the failing test, diff, and real command output instead of a Markdown design brief.
+- A compact owner contract with L0-L3 risk tiers, hard escalation rules, worker boundaries, and metric rules.
+- Seven small playbooks loaded on demand (intake, design, delegate, review, verify, release, reflect) routed from `SKILL.md`.
+- Nine templates used only when the work produces that artifact. L0 keeps a brief task-record contract; L1 uses a failing test, diff, and real command output instead of a Markdown brief.
 - A self-contained `owner-mode` skill for harnesses that support skills.
 - A generic adapter and an optional Orca adapter.
 - Zero-dependency initializer, validator, worker-scope check, and evidence check.
@@ -23,7 +23,7 @@ Model selection is outside the scaffold. Use the model configuration provided by
 
 ```mermaid
 flowchart LR
-  A[Intake and restate] --> B[Sharpen and tier]
+  A[Intake and restate] --> B[Reframe, sharpen, triage, tier]
   B --> C[Design contract]
   C --> D[Delegate]
   D --> E[Verify real artifact]
