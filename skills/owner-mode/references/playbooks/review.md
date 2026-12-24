@@ -9,7 +9,7 @@ Before invoking the checker, the owner checks worker scope, canonical evidence r
 ## Independent Checker
 
 - Independent, read-only, context-isolated; reports findings without editing code or design.
-- Use [04-checker-brief.md](../../assets/templates/04-checker-brief.md) with base/head commits, design contract, diff, canonical evidence report path, and high-risk boundaries (do not copy command tables).
+- Use [04-checker-brief.md](../../assets/templates/04-checker-brief.md) with base/head commits, design contract, diff, worker report/status, canonical evidence report path, and high-risk boundaries (do not copy command tables).
 - Verify version alignment, contract compliance, full acceptance ID mapping (spot-checking high-risk items), failure paths, and command reproducibility.
 - Every finding includes severity, location, violated item, reproduction command and output, expected vs actual, and why it blocks; keep only after independently re-running reproduction.
 

@@ -45,4 +45,4 @@ Map each design acceptance ID once (`PASS` requires all passing; keep full outpu
 
 ## Verdict
 
-{{VERDICT}}
+`PASS | ISSUES | BLOCKED` (must match worker report before owner acceptance): {{VERDICT}}

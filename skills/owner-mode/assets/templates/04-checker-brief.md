@@ -7,6 +7,7 @@ You are an independent, read-only, context-isolated checker. Do not edit code or
 - Base commit: {{BASE_COMMIT}}
 - Head commit: {{HEAD_COMMIT}}
 - Design contract: {{DESIGN_CONTRACT_PATH}}
+- Worker report / status: {{WORKER_REPORT_AND_STATUS}}
 - Canonical evidence report: {{EVIDENCE_REPORT_PATH}}
 - Scope: {{REVIEW_SCOPE}}
 - High-risk boundaries and acceptance items: {{HIGH_RISK_BOUNDARIES}}
